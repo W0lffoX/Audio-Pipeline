@@ -1,6 +1,6 @@
 # Audio Pipeline by W0lffoX
 
-![Audio Pipeline banner](assets/github-banner.svg)
+![Audio Pipeline banner](https://raw.githubusercontent.com/W0lffoX/Audio-Pipeline/75e26955dad36e485f70de7111b20326cd303b98/assets/github-banner.svg)
 
 ![BETA](https://img.shields.io/badge/version-1.0.0--beta-orange)
 ![Platform](https://img.shields.io/badge/platform-Windows-blue)
