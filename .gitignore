@@ -1,0 +1,21 @@
+## Build and temporary files
+bin/
+obj/
+publish/
+build/
+out/
+*.user
+*.suo
+*.cache
+*.bak
+*.log
+TestResults/
+.publish/
+*.trx
+
+## Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini

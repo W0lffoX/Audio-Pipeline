@@ -60,6 +60,11 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 GitHub Actions выполняет те же шаги сборки и тестирования: `.github/workflows/build.yml`.
 
+## Скачать
+
+- Исходный код: https://github.com/W0lffoX/Audio-Pipeline
+- BETA Release и .exe: https://github.com/W0lffoX/Audio-Pipeline/releases
+
 ## Лицензии и зависимости
 
 См. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). FFmpeg используется как внешний инструмент и не распространяется вместе с проектом.

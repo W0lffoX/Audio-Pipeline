@@ -1,0 +1,40 @@
+name: Build and test BETA
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install FFmpeg
+        shell: pwsh
+        run: |
+          winget install --id Gyan.FFmpeg --exact --accept-package-agreements --accept-source-agreements --disable-interactivity
+          $ffmpeg = Get-ChildItem -Path "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Filter ffmpeg.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $ffmpeg) { throw "FFmpeg executable was not found after installation." }
+          "W0lffoX_FFMPEG=$($ffmpeg.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          & $ffmpeg.FullName -version | Select-Object -First 1
+
+      - name: Restore dependencies
+        run: dotnet restore tests/W0lffoXAudioPipeline.Tests/W0lffoXAudioPipeline.Tests.csproj --nologo
+
+      - name: Run tests
+        run: dotnet test tests/W0lffoXAudioPipeline.Tests/W0lffoXAudioPipeline.Tests.csproj -c Release --no-restore --nologo
+
+      - name: Publish application
+        run: dotnet publish W0lffoXAudioPipeline.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o publish --nologo
+
+      - name: Upload application
+        uses: actions/upload-artifact@v4
+        with:
+          name: W0lffoXAudioPipeline-BETA
+          path: publish/W0lffoXAudioPipeline.exe
