@@ -16,7 +16,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.428
+          dotnet-version: 8.0.x
 
       - name: Install FFmpeg
         shell: pwsh
@@ -36,103 +36,28 @@ jobs:
       - name: Publish application
         run: dotnet publish W0lffoXAudioPipeline.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o publish --nologo
 
-      - name: Sign application for official release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        shell: pwsh
-        env:
-          CODE_SIGNING_PFX_BASE64: ${{ secrets.CODE_SIGNING_PFX_BASE64 }}
-          CODE_SIGNING_PFX_PASSWORD: ${{ secrets.CODE_SIGNING_PFX_PASSWORD }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          if ([string]::IsNullOrWhiteSpace($env:CODE_SIGNING_PFX_BASE64)) {
-            throw 'Official release requires the CODE_SIGNING_PFX_BASE64 GitHub secret.'
-          }
-          if ([string]::IsNullOrWhiteSpace($env:CODE_SIGNING_PFX_PASSWORD)) {
-            throw 'Official release requires the CODE_SIGNING_PFX_PASSWORD GitHub secret.'
-          }
-
-          $exe = 'publish/W0lffoXAudioPipeline.exe'
-          $pfxPath = Join-Path $env:RUNNER_TEMP 'W0lffoXAudioPipeline-code-signing.pfx'
-          $cert = $null
-          try {
-            $pfxBytes = [Convert]::FromBase64String($env:CODE_SIGNING_PFX_BASE64)
-            [IO.File]::WriteAllBytes($pfxPath, $pfxBytes)
-            $cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new(
-              $pfxPath,
-              $env:CODE_SIGNING_PFX_PASSWORD,
-              [Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet
-            )
-            if (-not $cert.HasPrivateKey) { throw 'The code-signing certificate does not contain a private key.' }
-
-            Set-AuthenticodeSignature -FilePath $exe -Certificate $cert -HashAlgorithm SHA256 -TimestampServer 'http://timestamp.digicert.com' -Force -ErrorAction Stop
-            $signature = Get-AuthenticodeSignature -LiteralPath $exe
-            if ($signature.Status -ne 'Valid') { throw "Authenticode verification failed: $($signature.Status)" }
-            Write-Output "Authenticode signature: $($signature.Status); $($signature.SignerCertificate.Subject)"
-          }
-          finally {
-            if ($null -ne $cert) { $cert.Dispose() }
-            Remove-Item -LiteralPath $pfxPath -Force -ErrorAction SilentlyContinue
-          }
-
-      - name: Generate SHA-256 checksum
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $exe = 'publish/W0lffoXAudioPipeline.exe'
-          $checksumPath = 'publish/W0lffoXAudioPipeline.exe.sha256'
-          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLowerInvariant()
-          $line = '{0}  {1}' -f $hash, (Split-Path -Path $exe -Leaf)
-          [IO.File]::WriteAllText($checksumPath, $line + "`n", [Text.Encoding]::ASCII)
-          Write-Output $line
-
       - name: Create or update BETA release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $ErrorActionPreference = 'Stop'
           $tag = 'v1.0.0-beta'
           $repo = '${{ github.repository }}'
-          $sourceCommit = (git rev-parse HEAD).Trim()
           $exe = 'publish/W0lffoXAudioPipeline.exe'
-          $checksum = 'publish/W0lffoXAudioPipeline.exe.sha256'
           $title = 'Audio Pipeline — BETA 1.0.0-beta'
-          $hashLine = (Get-Content -LiteralPath $checksum -Raw -Encoding utf8).Trim()
-          $releaseNotes = Join-Path $env:RUNNER_TEMP 'RELEASE_NOTES.md'
-          $notesText = Get-Content -LiteralPath 'RELEASE_NOTES.md' -Raw -Encoding utf8
-          $notesText = $notesText.Replace('git checkout v1.0.0-beta', "git checkout $sourceCommit")
-          $notesLines = @(
-            $notesText.TrimEnd()
-            ''
-            '## Источник'
-            ''
-            "https://github.com/$repo/commit/$sourceCommit"
-            ''
-            '## SHA-256'
-            ''
-            '```text'
-            $hashLine
-            '```'
-            ''
-          )
-          [IO.File]::WriteAllText($releaseNotes, ($notesLines -join "`n"), [Text.Encoding]::UTF8)
 
           gh release view $tag --repo $repo 2>$null
           if ($LASTEXITCODE -eq 0) {
-            gh release edit $tag --repo $repo --title $title --notes-file $releaseNotes
-            if ($LASTEXITCODE -ne 0) { throw 'GitHub Release notes update failed' }
-            gh release upload $tag $exe $checksum --repo $repo --clobber
+            gh release edit $tag --repo $repo --title $title --notes-file RELEASE_NOTES.md
+            gh release upload $tag $exe --repo $repo --clobber
           } else {
-            gh release create $tag $exe $checksum --repo $repo --title $title --notes-file $releaseNotes --prerelease --latest=false
+            gh release create $tag $exe --repo $repo --title $title --notes-file RELEASE_NOTES.md --prerelease --latest=false
           }
-          if ($LASTEXITCODE -ne 0) { throw 'GitHub Release step failed' }
+          if ($LASTEXITCODE -ne 0) { throw "GitHub Release step failed" }
 
       - name: Upload application artifact
         uses: actions/upload-artifact@v4
         with:
           name: W0lffoXAudioPipeline-BETA
-          path: |
-            publish/W0lffoXAudioPipeline.exe
-            publish/W0lffoXAudioPipeline.exe.sha256
-          if-no-files-found: error
+          path: publish/W0lffoXAudioPipeline.exe
