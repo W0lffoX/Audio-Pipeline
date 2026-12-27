@@ -58,7 +58,18 @@ dotnet build -c Release
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o publish
 ```
 
-GitHub Actions выполняет те же шаги сборки и тестирования: `.github/workflows/build.yml`.
+GitHub Actions выполняет те же шаги сборки и тестирования: `.github/workflows/build.yml`. CI использует .NET SDK 8.0.428.
+
+### Официальный релиз
+
+Для публикации официального релиза в GitHub Secrets необходимо добавить:
+
+- `CODE_SIGNING_PFX_BASE64` — Base64 PFX-файла с CA-сертификатом подписи кода и закрытым ключом;
+- `CODE_SIGNING_PFX_PASSWORD` — пароль от этого PFX.
+
+CI не будет публиковать официальный релиз без этих секретов. После подписи workflow вычисляет `W0lffoXAudioPipeline.exe.sha256` и добавляет хеш в примечания релиза. PFX и пароль нельзя добавлять в репозиторий.
+
+Пользователи могут проверить подпись и целостность файла по инструкции в [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Скачать
 
