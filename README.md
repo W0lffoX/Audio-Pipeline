@@ -60,6 +60,16 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 GitHub Actions выполняет те же шаги сборки и тестирования: `.github/workflows/build.yml`.
 
+## Проверка на VirusTotal
+
+Перед запуском можно проверить `.exe` на [VirusTotal](https://www.virustotal.com/):
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\W0lffoXAudioPipeline.exe
+```
+
+Загрузите файл на VirusTotal или вставьте полученный SHA-256 в поиск. Результат конкретной сборки будет доступен в отчёте после загрузки.
+
 ## Скачать
 
 - Исходный код: https://github.com/W0lffoX/Audio-Pipeline
