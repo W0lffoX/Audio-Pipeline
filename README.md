@@ -104,7 +104,8 @@ Audio Pipeline не стремится заменить все их возмож
 
 ## Обзор и демонстрация
 
-[![Смотреть видео на YouTube](https://youtube.com)](https://youtu.be)
+[![Смотреть видео на YouTube](https://youtube.com)](https://www.youtube.com/watch?v=Hm7hffTZMjE)
+
 
 
 ## Социальные сети
